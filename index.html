@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>🌍 Sustainability Dice Game 🎲 🌿</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #e3f9ea;
+      text-align: center;
+      margin-top: 30px;
+    }
+
+    h1 {
+      font-size: 52px;
+      font-weight: 900;
+      margin-bottom: 25px;
+      background: linear-gradient(90deg, #2ecc71, #27ae60, #1abc9c);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 2px 2px 6px rgba(0,0,0,0.25);
+    }
+
+    .dice-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      perspective: 1000px;
+      margin-bottom: 12px;
+    }
+
+    .dice {
+      width: 120px;
+      height: 120px;
+      position: relative;
+      transform-style: preserve-3d;
+      /* no CSS transition here — animations are handled via Web Animations API */
+      cursor: pointer;
+    }
+
+    .face {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      border: 2px solid #333;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 46px;
+      font-weight: 900;
+      color: white;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Faces placed correctly; numbers set with ::before */
+    .front  { background: #e74c3c; transform: rotateY(0deg) translateZ(60px); }   /* 1 */
+    .back   { background: #8e44ad; transform: rotateY(180deg) translateZ(60px); } /* 6 */
+    .right  { background: #3498db; transform: rotateY(90deg) translateZ(60px); }  /* 3 */
+    .left   { background: #f1c40f; transform: rotateY(-90deg) translateZ(60px); color:black; } /* 4 */
+    .top    { background: #2ecc71; transform: rotateX(90deg) translateZ(60px); }  /* 5 */
+    .bottom { background: #e67e22; transform: rotateX(-90deg) translateZ(60px); } /* 2 */
+
+    .front::before  { content: "1"; }
+    .back::before   { content: "6"; }
+    .right::before  { content: "3"; }
+    .left::before   { content: "4"; }
+    .top::before    { content: "5"; }
+    .bottom::before { content: "2"; }
+
+    button {
+      padding: 14px 34px;
+      font-size: 26px;
+      font-weight: bold;
+      cursor: pointer;
+      background: linear-gradient(90deg, #4CAF50, #27ae60);
+      border: none;
+      border-radius: 10px;
+      color: white;
+      box-shadow: 0 6px 12px rgba(0,0,0,.2);
+      margin-top: 20px;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .challenge {
+      margin: 35px auto;
+      font-size: 22px;
+      color: #005a1d;
+      background: #cfffcf;
+      padding: 18px 24px;
+      border-radius: 15px;
+      width: 70%;
+      min-height: 70px;
+      box-shadow: inset 0 0 8px rgba(0, 90, 29, 0.18);
+      line-height: 1.3;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌍 Sustainability Dice Game 🎲 🌿</h1>
+
+  <div class="dice-wrapper">
+    <div id="dice" class="dice" role="button" tabindex="0" aria-label="Dice (click to roll)">
+      <div class="face front"></div>
+      <div class="face back"></div>
+      <div class="face right"></div>
+      <div class="face left"></div>
+      <div class="face top"></div>
+      <div class="face bottom"></div>
+    </div>
+
+    <button id="rollBtn" aria-label="Roll Dice">Roll Dice</button>
+  </div>
+
+  <div id="challenge" class="challenge">
+    Click the dice or "Roll Dice" to get your challenge!
+  </div>
+
+  <!-- Dice roll sound -->
+  <audio id="diceSound" src="https://www.myinstants.com/media/sounds/dice.mp3" preload="auto"></audio>
+
+<script>
+  // Challenges
+  const challenges = [
+   "Turn off the lights when not in use.",
+      "Recycle one plastic item today.",
+      "Avoid single-use plastics for a day.",
+      "Walk or cycle instead of driving a short distance.",
+      "Take shorter showers to save water.",
+      "Start composting your food waste.",
+      "Use reusable shopping bags.",
+      "Unplug idle electronics to save energy.",
+      "Pick up litter in your neighborhood.",
+      "Reduce paper usage; go digital.",
+      "Plant a tree or care for a houseplant.",
+      "Talk to a friend about climate change.",
+      "Use a refillable water bottle.",
+      "Buy local products to cut transportation emissions.",
+      "Repurpose something you would throw away.",
+      "Donate unused clothes or items.",
+      "Try a meat-free meal.",
+      "Support an environmental group online.",
+      "Switch to energy-efficient bulbs.",
+      "Check for water leaks and fix them.",
+      "Organize a waste collection with friends.",
+      "Avoid fast fashion for a week.",
+      "Read an article about environmental issues.",
+      "Refuse unnecessary packaging.",
+      "Repair rather than replace a broken item.",
+      "Reduce food waste by planning meals.",
+      "Participate in a neighborhood clean-up.",
+      "Use both sides of paper before recycling.",
+      "Turn off tap while brushing teeth.",
+      "Start a small vegetable garden.",
+      "Learn about endangered species.",
+      "Store leftovers instead of throwing away.",
+      "Bring your own cup to coffee shops.",
+      "Try public transport for your next trip.",
+      "Share environmental tips on social media.",
+      "Switch to electronic billing.",
+      "Take part in tree planting events.",
+      "Make a list of eco-goals for the month.",
+      "Avoid microwavable packaged foods for a day.",
+      "Reuse glass jars for storage.",
+      "Use eco-friendly cleaning products.",
+      "Read about renewable energy sources.",
+      "Challenge a friend to join your eco-habits."
+  ];
+
+  // DOM
+  const dice = document.getElementById('dice');
+  const rollBtn = document.getElementById('rollBtn');
+  const challengeElem = document.getElementById('challenge');
+  const diceSound = document.getElementById('diceSound');
+
+  // State
+  let rolling = false;
+  // current face orientation (degrees) normalized to 0..359 — this represents the current visible face orientation
+  // start with face 1 showing (0deg, 0deg)
+  let currentX = 0;
+  let currentY = 0;
+
+  // Map dice result -> base orientation (so that the requested face is facing forward +Z)
+  const orientation = {
+    1: { x: 0,   y: 0   }, // front
+    2: { x: 90,  y: 0   }, // bottom
+    3: { x: 0,   y: -90 }, // right
+    4: { x: 0,   y: 90  }, // left
+    5: { x: -90, y: 0   }, // top
+    6: { x: 0,   y: 180 }  // back
+  };
+
+  // Normalizes to 0..359
+  function norm(a) {
+    return ((a % 360) + 360) % 360;
+  }
+
+  function showChallenge(text) {
+    challengeElem.textContent = text;
+  }
+
+  function rollDice() {
+    if (rolling) return; // ignore if already rolling
+    rolling = true;
+    rollBtn.disabled = true;
+    dice.setAttribute('aria-busy', 'true');
+
+    // Play sound (reset to start)
+    try { diceSound.currentTime = 0; } catch(e){}
+    diceSound.play().catch(()=>{});
+
+    // Random result
+    const result = Math.floor(Math.random() * 6) + 1;
+    const base = orientation[result];
+
+    // number of full spins (keeps animation visually consistent)
+    const spins = 6;
+
+    // compute minimal delta from current orientation to target base (mod 360)
+    const currXMod = norm(currentX);
+    const currYMod = norm(currentY);
+
+    const deltaX = ((base.x - currXMod) + 360) % 360;
+    const deltaY = ((base.y - currYMod) + 360) % 360;
+
+    // final absolute angles we will animate to
+    const finalX = currXMod + spins * 360 + deltaX;
+    const finalY = currYMod + spins * 360 + deltaY;
+
+    // ensure the element is visually at currentX/currentY before animating
+    const startX = currXMod;
+    const startY = currYMod;
+    dice.style.transform = `rotateX(${startX}deg) rotateY(${startY}deg)`;
+
+    // Use Web Animations API for consistent runs
+    const startTransform = `rotateX(${startX}deg) rotateY(${startY}deg)`;
+    const endTransform   = `rotateX(${finalX}deg) rotateY(${finalY}deg)`;
+
+    const animation = dice.animate(
+      [
+        { transform: startTransform },
+        { transform: endTransform }
+      ],
+      {
+        duration: 4000,
+        easing: 'cubic-bezier(.12,.89,.49,.99)',
+        fill: 'forwards'
+      }
+    );
+
+    animation.onfinish = () => {
+      // lock final visual state, update logical orientation to the base face values
+      dice.style.transform = `rotateX(${finalX}deg) rotateY(${finalY}deg)`;
+      // Normalize to the base face orientation (0..359) so next roll computes delta correctly
+      currentX = norm(base.x);
+      currentY = norm(base.y);
+
+      // show result & challenge
+      const challenge = challenges[Math.floor(Math.random() * challenges.length)];
+      showChallenge(`You rolled a ${result}! 🎲 Challenge: ${challenge}`);
+
+      // re-enable interaction
+      rolling = false;
+      rollBtn.disabled = false;
+      dice.setAttribute('aria-busy', 'false');
+    };
+
+    // In case the browser doesn't support Web Animations API (very old browsers),
+    // fallback to directly setting transform after 4s so UI still works consistently.
+    // (This fallback won't animate but won't produce drift.)
+    setTimeout(() => {
+      if (animation.playState === 'idle' || animation.playState === 'finished') {
+        // handled in onfinish
+        return;
+      }
+      // If onfinish didn't fire (rare), enforce final state
+      dice.style.transform = `rotateX(${finalX}deg) rotateY(${finalY}deg)`;
+      currentX = norm(base.x);
+      currentY = norm(base.y);
+      rolling = false;
+      rollBtn.disabled = false;
+      showChallenge(`You rolled a ${result}! 🎲 Challenge: ${challenges[Math.floor(Math.random() * challenges.length)]}`);
+    }, 4100);
+  }
+
+  // both dice div and button trigger roll
+  dice.addEventListener('click', rollDice);
+  rollBtn.addEventListener('click', rollDice);
+
+  // keyboard support for dice
+  dice.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      rollDice();
+    }
+  });
+
+  // Ensure initial visual orientation matches currentX/currentY
+  dice.style.transform = `rotateX(${norm(currentX)}deg) rotateY(${norm(currentY)}deg)`;
+</script>
+</body>
+</html>
